@@ -1,0 +1,9 @@
+target
+.git
+.github
+.idea
+logs
+Especificação_Fucnional_docs
+*.iml
+*.log
+

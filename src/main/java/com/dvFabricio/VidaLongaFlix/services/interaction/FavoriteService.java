@@ -1,0 +1,81 @@
+package com.dvFabricio.VidaLongaFlix.services.interaction;
+
+import com.dvFabricio.VidaLongaFlix.domain.favorite.FavoriteContentType;
+import com.dvFabricio.VidaLongaFlix.domain.favorite.FavoriteDTO;
+import com.dvFabricio.VidaLongaFlix.domain.favorite.UserFavorite;
+import com.dvFabricio.VidaLongaFlix.domain.shared.ErrorMessages;
+import com.dvFabricio.VidaLongaFlix.domain.user.User;
+import com.dvFabricio.VidaLongaFlix.infra.exception.resource.ResourceNotFoundExceptions;
+import com.dvFabricio.VidaLongaFlix.repositories.FavoriteRepository;
+import com.dvFabricio.VidaLongaFlix.repositories.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+@Service
+public class FavoriteService {
+
+    private final FavoriteRepository favoriteRepository;
+    private final UserRepository userRepository;
+
+    public FavoriteService(FavoriteRepository favoriteRepository,
+                           UserRepository userRepository) {
+        this.favoriteRepository = favoriteRepository;
+        this.userRepository = userRepository;
+    }
+
+    public boolean toggle(UUID userId, String itemId, FavoriteContentType itemType) {
+        User user = findUser(userId);
+
+        Optional<UserFavorite> existing = favoriteRepository.findByUser_IdAndItemIdAndItemType(userId, itemId, itemType);
+
+        if (existing.isPresent()) {
+            favoriteRepository.delete(existing.get());
+            return false;
+        }
+
+        try {
+            UserFavorite favorite = UserFavorite.builder()
+                    .user(user)
+                    .itemId(itemId)
+                    .itemType(itemType)
+                    .build();
+            favoriteRepository.save(favorite);
+            return true;
+        } catch (DataIntegrityViolationException e) {
+            return true;
+        }
+    }
+
+    public List<FavoriteDTO> listAll(UUID userId) {
+        return favoriteRepository.findByUser_Id(userId)
+                .stream()
+                .map(FavoriteDTO::from)
+                .toList();
+    }
+
+    public List<FavoriteDTO> listByType(UUID userId, FavoriteContentType itemType) {
+        return favoriteRepository.findByUser_IdAndItemType(userId, itemType)
+                .stream()
+                .map(FavoriteDTO::from)
+                .toList();
+    }
+
+    public boolean isFavorited(UUID userId, String itemId, FavoriteContentType itemType) {
+        return favoriteRepository.existsByUser_IdAndItemIdAndItemType(userId, itemId, itemType);
+    }
+
+    public long countLikes(String itemId, FavoriteContentType itemType) {
+        return favoriteRepository.countByItemIdAndItemType(itemId, itemType);
+    }
+
+
+    private User findUser(UUID userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundExceptions(
+                        ErrorMessages.userNotFound(userId)));
+    }
+}
