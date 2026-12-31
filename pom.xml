@@ -230,7 +230,7 @@
         <dependency>
             <groupId>io.awspring.cloud</groupId>
             <artifactId>spring-cloud-aws-starter-sqs</artifactId>
-            <version>3.3.0</version>
+            <version>4.2.2</version>
         </dependency>
 
         <!-- AWS SDK v2 S3 — armazenamento de mídia em produção -->
